@@ -54,6 +54,10 @@ public class ReplenishmentRequest {
         return deadline;
     }
 
+    public int getCurrentStock() {
+        return currentStock;
+    }
+
     @Override
     public String toString() {
         return storeID + " requests " + quantityRequired + " units of " + productID;

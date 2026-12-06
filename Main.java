@@ -107,5 +107,36 @@ public class Main {
 
         requestManager.displayRequests();
 
+
+        System.out.println("\nSTOCK ALLOCATION:");
+
+        // Create allocator
+        StockAllocator allocator = new StockAllocator(
+            manager,
+            "DC01"
+        );
+
+        // Retrieve the highest-priority request
+        ReplenishmentRequest nextRequest =
+            requestManager.getNextRequest();
+
+        // Allocate stock
+        if (nextRequest != null) {
+
+            allocator.allocateStock(nextRequest);
+
+            // Display updated stock
+            System.out.println("\nUPDATED STORE INVENTORY:");
+
+            System.out.println(
+                "Milk: " + manager.checkStock("S001", "P001")
+            );
+
+            System.out.println(
+                "Bread: " + manager.checkStock("S001", "P002")
+            );
+        }
+
+
     }
 }
