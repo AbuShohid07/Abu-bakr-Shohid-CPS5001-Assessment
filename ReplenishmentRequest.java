@@ -23,7 +23,7 @@ public class ReplenishmentRequest {
             this.currentStock = currentStock;
             this.expectedDemand = expectedDemand;
             this.deadline = deadline;
-        }
+        } 
 
     public double calculatePriority() { 
 

@@ -1,7 +1,9 @@
-import java.time.LocalDateTime;
+
 public class Main {
 
     public static void main(String[] args) {
+
+        InventoryManager manager = new InventoryManager();
 
         // Create products
         Product milk = new Product(
@@ -13,50 +15,51 @@ public class Main {
         );
 
         // Create locations
-        DistributionCentre dc1 =
+        DistributionCentre dc =
             new DistributionCentre("DC01", "London DC");
 
-        Store store1 =
+        Store store =
             new Store("S001", "Store One", "London");
 
+        // Register products and locations
+        manager.addProduct(milk);
+        manager.addProduct(bread);
+
+        manager.addLocation(dc);
+        manager.addLocation(store);
+
         // Add stock
-        dc1.addStock(milk.getProductID(), 500);
-        dc1.addStock(bread.getProductID(), 300);
+        manager.addStock("DC01", "P001", 500);
+        manager.addStock("DC01", "P002", 300);
 
-        store1.addStock(milk.getProductID(), 20);
-        store1.addStock(bread.getProductID(), 10);
+        manager.addStock("S001", "P001", 20);
+        manager.addStock("S001", "P002", 10);
 
-        // Create replenishment request
-        ReplenishmentRequest request =
-            new ReplenishmentRequest(
-                "S001",
-                "P001",
-                100,
-                store1.getStock("P001"),
-                80,
-                LocalDateTime.now().plusHours(12)
-            );
+        // Display products and locations
+        System.out.println("PRODUCTS:");
+        manager.displayProducts();
 
-        // Display information
-        System.out.println("PRODUCT: " + milk);
+        System.out.println("\nLOCATIONS:");
+        manager.displayLocations();
+
+        // Check stock
+        System.out.println("\nSTORE STOCK:");
 
         System.out.println(
-            "Distribution Centre Stock: "
-            + dc1.getStock("P001")
+            "Milk: " + manager.checkStock("S001", "P001")
         );
 
         System.out.println(
-            "Store Stock: "
-            + store1.getStock("P001")
+            "Bread: " + manager.checkStock("S001", "P002")
         );
 
-        System.out.println(
-            "Replenishment Request: " + request
-        );
+        // Remove stock
+        manager.removeStock("S001", "P001", 5);
+
+        System.out.println("\nAfter removing 5 milk:");
 
         System.out.println(
-            "Priority Score: "
-            + request.calculatePriority()
+            "Milk: " + manager.checkStock("S001", "P001")
         );
     }
 }
