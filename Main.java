@@ -1,3 +1,4 @@
+import java.time.LocalDateTime;
 
 public class Main {
 
@@ -61,5 +62,50 @@ public class Main {
         System.out.println(
             "Milk: " + manager.checkStock("S001", "P001")
         );
+        
+        // Create request manager
+        RequestManager requestManager = new RequestManager();
+
+        // Generate replenishment requests
+        System.out.println("\nGENERATING REQUESTS:");
+
+        requestManager.generateRequest(
+            "S001",
+            "P001",
+            100,
+            80,
+            LocalDateTime.now().plusHours(24),
+            manager
+        );
+
+        requestManager.generateRequest(
+            "S001",
+            "P002",
+            60,
+            40,
+            LocalDateTime.now().plusHours(8),
+            manager
+        );
+
+        // Display requests
+        System.out.println("\nPENDING REQUESTS:");
+
+        requestManager.displayRequests();
+
+        // Show highest-priority request
+        System.out.println("\nNEXT REQUEST:");
+
+        System.out.println(requestManager.peekNextRequest());
+
+        // Process the next request
+        System.out.println("\nPROCESSING REQUEST:");
+
+        System.out.println(requestManager.getNextRequest());
+
+        // Display remaining requests
+        System.out.println("\nREMAINING REQUESTS:");
+
+        requestManager.displayRequests();
+
     }
 }
