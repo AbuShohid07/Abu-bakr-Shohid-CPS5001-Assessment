@@ -1,5 +1,7 @@
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 
 public class InventoryManager {
 
@@ -100,6 +102,11 @@ public class InventoryManager {
 
         location.removeStock(productID, quantity);
         return true;
+    }
+    
+    // Return a list containing all registered products
+    public List<Product> getAllProducts() {
+        return new ArrayList<>(products.values());
     }
 
     // Check stock at a location

@@ -1,4 +1,5 @@
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class Main {
 
@@ -135,8 +136,24 @@ public class Main {
             System.out.println(
                 "Bread: " + manager.checkStock("S001", "P002")
             );
+
+        System.out.println("\nPRODUCTS BEFORE SORTING:");
+
+        List<Product> productList = manager.getAllProducts();
+
+        for (Product product : productList) {
+            System.out.println(product.getName());
         }
 
+        // Apply Merge Sort
+        MergeSort.sortProducts(productList);
 
+        System.out.println("\nPRODUCTS AFTER SORTING:");
+
+        for (Product product : productList) {
+            System.out.println(product.getName());
+        }
+
+        }
     }
 }
