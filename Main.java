@@ -55,6 +55,53 @@ public class Main {
             "Bread: " + manager.checkStock("S001", "P002")
         );
 
+        System.out.println("\nDEMAND ANALYSIS:");
+
+        // Create demand analyser
+        DemandAnalyser analyser = new DemandAnalyser();
+
+        // Record some sales
+        analyser.recordSale("S001", "P001", 5, manager);
+        analyser.recordSale("S001", "P001", 10, manager);
+        analyser.recordSale("S001", "P002", 5, manager);
+
+        // Display sales data
+        analyser.displayDemand();
+
+        // Check milk demand
+        System.out.println("\nMILK STOCK ANALYSIS:");
+
+        System.out.println(
+            "Total milk sold: " +
+            analyser.getTotalSales("P001")
+        );
+
+        System.out.println(
+            "Average daily sales: " +
+            analyser.getAverageDailySales("P001", 3)
+        );
+
+        System.out.println(
+            "Current milk stock: " +
+            manager.checkStock("S001", "P001")
+        );
+
+        // Check whether the milk needs replenishment
+        boolean lowStock = analyser.isLowStock(
+            "S001",
+            "P001",
+            3,
+            5,
+            manager
+        );
+
+        if (lowStock) {
+            System.out.println("Warning: Milk stock is low!");
+        } else {
+            System.out.println("Milk stock is sufficient.");
+        }
+
+
         // Remove stock
         manager.removeStock("S001", "P001", 5);
 
