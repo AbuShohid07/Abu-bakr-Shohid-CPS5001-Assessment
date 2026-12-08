@@ -155,5 +155,32 @@ public class Main {
         }
 
         }
+
+        System.out.println("\nBINARY SEARCH:");
+
+        List<Product> sortedProducts = manager.getAllProducts();
+
+        // Sort before searching
+        MergeSort.sortProducts(sortedProducts);
+
+        // Search for a product
+        Product foundProduct =
+            BinarySearch.searchByName(sortedProducts, "Milk");
+
+        if (foundProduct != null) {
+            System.out.println("Product found:");
+            System.out.println(foundProduct);
+        } else {
+            System.out.println("Product not found.");
+        }
+
+        // Test searching for a product that doesn't exist
+        Product missingProduct =
+            BinarySearch.searchByName(sortedProducts, "Chocolate");
+
+        if (missingProduct == null) {
+            System.out.println("Chocolate was not found.");
+        }
+
     }
 }
