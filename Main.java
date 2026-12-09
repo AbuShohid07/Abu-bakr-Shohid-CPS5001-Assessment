@@ -1,13 +1,122 @@
-import java.time.LocalDateTime;
+import java.util.Scanner;
 import java.util.List;
+import java.time.LocalDateTime;
 
 public class Main {
 
+    private static InventoryManager manager =
+        new InventoryManager();
+
+    private static RequestManager requestManager =
+        new RequestManager();
+
+    private static DemandAnalyser analyser =
+        new DemandAnalyser();
+
+    private static StockAllocator allocator;
+
+    private static Scanner scanner = new Scanner(System.in);
+
     public static void main(String[] args) {
 
-        InventoryManager manager = new InventoryManager();
+        // Set up example data
+        setupData();
 
-        // Create products
+        boolean running = true;
+
+        while (running) {
+
+            displayMenu();
+
+            System.out.print("Enter your choice: ");
+
+            String choice = scanner.nextLine();
+
+            switch (choice) {
+
+                case "1":
+                    manager.displayProducts();
+                    break;
+
+                case "2":
+                    manager.displayLocations();
+                    break;
+
+                case "3":
+                    addStock();
+                    break;
+
+                case "4":
+                    removeStock();
+                    break;
+
+                case "5":
+                    checkStock();
+                    break;
+
+                case "6":
+                    generateRequest();
+                    break;
+
+                case "7":
+                    processRequest();
+                    break;
+
+                case "8":
+                    recordSale();
+                    break;
+
+                case "9":
+                    analyser.displayDemand();
+                    break;
+
+                case "10":
+                    searchProduct();
+                    break;
+
+                case "11":
+                    sortProducts();
+                    break;
+
+                case "12":
+                    running = false;
+                    System.out.println("Exiting application.");
+                    break;
+
+                default:
+                    System.out.println("Invalid choice.");
+            }
+
+            System.out.println();
+        }
+
+        scanner.close();
+    }
+
+    // Display application menu
+    private static void displayMenu() {
+
+        System.out.println("================================");
+        System.out.println(" SUPERMARKET MANAGEMENT SYSTEM");
+        System.out.println("================================");
+
+        System.out.println("1. Display products");
+        System.out.println("2. Display locations");
+        System.out.println("3. Add stock");
+        System.out.println("4. Remove stock");
+        System.out.println("5. Check stock");
+        System.out.println("6. Generate replenishment request");
+        System.out.println("7. Process next replenishment request");
+        System.out.println("8. Record sale");
+        System.out.println("9. Analyse demand");
+        System.out.println("10. Search products");
+        System.out.println("11. Sort products");
+        System.out.println("12. Exit");
+    }
+
+    // Create initial demonstration data
+    private static void setupData() {
+
         Product milk = new Product(
             "P001", "Milk", "Dairy", "Farm Supplier"
         );
@@ -16,218 +125,218 @@ public class Main {
             "P002", "Bread", "Bakery", "Bakery Supplier"
         );
 
-        // Create locations
+        Product apples = new Product(
+            "P003", "Apples", "Fruit", "Fruit Supplier"
+        );
+
+        manager.addProduct(milk);
+        manager.addProduct(bread);
+        manager.addProduct(apples);
+
         DistributionCentre dc =
             new DistributionCentre("DC01", "London DC");
 
         Store store =
             new Store("S001", "Store One", "London");
 
-        // Register products and locations
-        manager.addProduct(milk);
-        manager.addProduct(bread);
-
         manager.addLocation(dc);
         manager.addLocation(store);
 
-        // Add stock
         manager.addStock("DC01", "P001", 500);
         manager.addStock("DC01", "P002", 300);
+        manager.addStock("DC01", "P003", 200);
 
         manager.addStock("S001", "P001", 20);
-        manager.addStock("S001", "P002", 10);
+        manager.addStock("S001", "P002", 50);
+        manager.addStock("S001", "P003", 40);
 
-        // Display products and locations
-        System.out.println("PRODUCTS:");
-        manager.displayProducts();
+        allocator = new StockAllocator(manager, "DC01");
+    }
 
-        System.out.println("\nLOCATIONS:");
-        manager.displayLocations();
+    // Add stock
+    private static void addStock() {
 
-        // Check stock
-        System.out.println("\nSTORE STOCK:");
+        System.out.print("Location ID: ");
+        String locationID = scanner.nextLine();
 
-        System.out.println(
-            "Milk: " + manager.checkStock("S001", "P001")
-        );
+        System.out.print("Product ID: ");
+        String productID = scanner.nextLine();
 
-        System.out.println(
-            "Bread: " + manager.checkStock("S001", "P002")
-        );
+        System.out.print("Quantity: ");
+        int quantity = readQuantity();
 
-        System.out.println("\nDEMAND ANALYSIS:");
-
-        // Create demand analyser
-        DemandAnalyser analyser = new DemandAnalyser();
-
-        // Record some sales
-        analyser.recordSale("S001", "P001", 5, manager);
-        analyser.recordSale("S001", "P001", 10, manager);
-        analyser.recordSale("S001", "P002", 5, manager);
-
-        // Display sales data
-        analyser.displayDemand();
-
-        // Check milk demand
-        System.out.println("\nMILK STOCK ANALYSIS:");
-
-        System.out.println(
-            "Total milk sold: " +
-            analyser.getTotalSales("P001")
-        );
-
-        System.out.println(
-            "Average daily sales: " +
-            analyser.getAverageDailySales("P001", 3)
-        );
-
-        System.out.println(
-            "Current milk stock: " +
-            manager.checkStock("S001", "P001")
-        );
-
-        // Check whether the milk needs replenishment
-        boolean lowStock = analyser.isLowStock(
-            "S001",
-            "P001",
-            3,
-            5,
-            manager
-        );
-
-        if (lowStock) {
-            System.out.println("Warning: Milk stock is low!");
+        if (manager.addStock(locationID, productID, quantity)) {
+            System.out.println("Stock added successfully.");
         } else {
-            System.out.println("Milk stock is sufficient.");
+            System.out.println("Unable to add stock.");
         }
+    }
 
+    // Remove stock
+    private static void removeStock() {
 
-        // Remove stock
-        manager.removeStock("S001", "P001", 5);
+        System.out.print("Location ID: ");
+        String locationID = scanner.nextLine();
 
-        System.out.println("\nAfter removing 5 milk:");
+        System.out.print("Product ID: ");
+        String productID = scanner.nextLine();
 
-        System.out.println(
-            "Milk: " + manager.checkStock("S001", "P001")
-        );
-        
-        // Create request manager
-        RequestManager requestManager = new RequestManager();
+        System.out.print("Quantity: ");
+        int quantity = readQuantity();
 
-        // Generate replenishment requests
-        System.out.println("\nGENERATING REQUESTS:");
+        if (manager.removeStock(locationID, productID, quantity)) {
+            System.out.println("Stock removed successfully.");
+        } else {
+            System.out.println("Unable to remove stock.");
+        }
+    }
 
-        requestManager.generateRequest(
-            "S001",
-            "P001",
-            100,
-            80,
-            LocalDateTime.now().plusHours(24),
+    // Check stock
+    private static void checkStock() {
+
+        System.out.print("Location ID: ");
+        String locationID = scanner.nextLine();
+
+        System.out.print("Product ID: ");
+        String productID = scanner.nextLine();
+
+        int stock = manager.checkStock(locationID, productID);
+
+        if (stock < 0) {
+            System.out.println("Invalid location or product.");
+        } else {
+            System.out.println("Current stock: " + stock);
+        }
+    }
+
+    // Generate replenishment request
+    private static void generateRequest() {
+
+        System.out.print("Store ID: ");
+        String storeID = scanner.nextLine();
+
+        System.out.print("Product ID: ");
+        String productID = scanner.nextLine();
+
+        System.out.print("Target stock level: ");
+        int targetStock = readQuantity();
+
+        System.out.print("Expected demand: ");
+        double expectedDemand = readDouble();
+
+        System.out.print("Deadline in hours: ");
+        int hours = readQuantity();
+
+        boolean created = requestManager.generateRequest(
+            storeID,
+            productID,
+            targetStock,
+            expectedDemand,
+            LocalDateTime.now().plusHours(hours),
             manager
         );
 
-        requestManager.generateRequest(
-            "S001",
-            "P002",
-            60,
-            40,
-            LocalDateTime.now().plusHours(8),
-            manager
-        );
+        if (created) {
+            System.out.println("Request generated successfully.");
+        } else {
+            System.out.println("Unable to generate request.");
+        }
+    }
 
-        // Display requests
-        System.out.println("\nPENDING REQUESTS:");
+    // Process next replenishment request
+    private static void processRequest() {
 
-        requestManager.displayRequests();
-
-        // Show highest-priority request
-        System.out.println("\nNEXT REQUEST:");
-
-        System.out.println(requestManager.peekNextRequest());
-
-        // Process the next request
-        System.out.println("\nPROCESSING REQUEST:");
-
-        System.out.println(requestManager.getNextRequest());
-
-        // Display remaining requests
-        System.out.println("\nREMAINING REQUESTS:");
-
-        requestManager.displayRequests();
-
-
-        System.out.println("\nSTOCK ALLOCATION:");
-
-        // Create allocator
-        StockAllocator allocator = new StockAllocator(
-            manager,
-            "DC01"
-        );
-
-        // Retrieve the highest-priority request
-        ReplenishmentRequest nextRequest =
+        ReplenishmentRequest request =
             requestManager.getNextRequest();
 
-        // Allocate stock
-        if (nextRequest != null) {
-
-            allocator.allocateStock(nextRequest);
-
-            // Display updated stock
-            System.out.println("\nUPDATED STORE INVENTORY:");
-
-            System.out.println(
-                "Milk: " + manager.checkStock("S001", "P001")
-            );
-
-            System.out.println(
-                "Bread: " + manager.checkStock("S001", "P002")
-            );
-
-        System.out.println("\nPRODUCTS BEFORE SORTING:");
-
-        List<Product> productList = manager.getAllProducts();
-
-        for (Product product : productList) {
-            System.out.println(product.getName());
+        if (request == null) {
+            System.out.println("No pending requests.");
+            return;
         }
 
-        // Apply Merge Sort
-        MergeSort.sortProducts(productList);
+        System.out.println("Processing request:");
+        System.out.println(request);
 
-        System.out.println("\nPRODUCTS AFTER SORTING:");
+        int allocated = allocator.allocateStock(request);
 
-        for (Product product : productList) {
-            System.out.println(product.getName());
+        System.out.println(
+            "Quantity allocated: " + allocated
+        );
+    }
+
+    // Record a sale
+    private static void recordSale() {
+
+        System.out.print("Store ID: ");
+        String storeID = scanner.nextLine();
+
+        System.out.print("Product ID: ");
+        String productID = scanner.nextLine();
+
+        System.out.print("Quantity sold: ");
+        int quantity = readQuantity();
+
+        if (analyser.recordSale(
+                storeID, productID, quantity, manager)) {
+
+            System.out.println("Sale recorded successfully.");
+
+        } else {
+            System.out.println("Unable to record sale.");
         }
+    }
 
-        }
+    // Search for product
+    private static void searchProduct() {
 
-        System.out.println("\nBINARY SEARCH:");
+        List<Product> products = manager.getAllProducts();
 
-        List<Product> sortedProducts = manager.getAllProducts();
+        MergeSort.sortProducts(products);
 
-        // Sort before searching
-        MergeSort.sortProducts(sortedProducts);
+        System.out.print("Enter product name: ");
+        String name = scanner.nextLine();
 
-        // Search for a product
-        Product foundProduct =
-            BinarySearch.searchByName(sortedProducts, "Milk");
+        Product result =
+            BinarySearch.searchByName(products, name);
 
-        if (foundProduct != null) {
-            System.out.println("Product found:");
-            System.out.println(foundProduct);
+        if (result != null) {
+            System.out.println("Product found: " + result);
         } else {
             System.out.println("Product not found.");
         }
+    }
 
-        // Test searching for a product that doesn't exist
-        Product missingProduct =
-            BinarySearch.searchByName(sortedProducts, "Chocolate");
+    // Sort products
+    private static void sortProducts() {
 
-        if (missingProduct == null) {
-            System.out.println("Chocolate was not found.");
+        List<Product> products = manager.getAllProducts();
+
+        MergeSort.sortProducts(products);
+
+        System.out.println("Products sorted alphabetically:");
+
+        for (Product product : products) {
+            System.out.println(product);
         }
+    }
 
+    // Read a positive integer
+    private static int readQuantity() {
+
+        try {
+            return Integer.parseInt(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    // Read a decimal number
+    private static double readDouble() {
+
+        try {
+            return Double.parseDouble(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 }
