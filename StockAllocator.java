@@ -1,88 +1,47 @@
 public class StockAllocator {
+    private final InventoryManager inventoryManager;
+    private final String distributionCentreID;
 
-    private InventoryManager inventoryManager;
-    private String distributionCentreID;
-
-    // Constructor
-    public StockAllocator(
-            InventoryManager inventoryManager,
-            String distributionCentreID) {
-
+    public StockAllocator(InventoryManager inventoryManager, String distributionCentreID) {
+        if (inventoryManager == null || distributionCentreID == null
+                || !(inventoryManager.searchLocation(distributionCentreID) instanceof DistributionCentre)) {
+            throw new IllegalArgumentException("A valid inventory manager and distribution centre are required.");
+        }
         this.inventoryManager = inventoryManager;
         this.distributionCentreID = distributionCentreID;
     }
 
-    // Allocate stock to fulfil a replenishment request
     public int allocateStock(ReplenishmentRequest request) {
-
-        if (request == null) {
+        if (request == null || request.getOutstandingQuantity() <= 0
+                || !(inventoryManager.searchLocation(request.getStoreID()) instanceof Store)
+                || inventoryManager.searchProduct(request.getProductID()) == null) {
             return 0;
         }
 
-        String storeID = request.getStoreID();
-        String productID = request.getProductID();
-
-        // Calculate how much stock the store needs
-        int requiredQuantity =
-            request.getQuantityRequired() -
-            request.getCurrentStock();
-
-        if (requiredQuantity <= 0) {
-            return 0;
-        }
-
-        // Check available distribution centre stock
         int availableStock = inventoryManager.checkStock(
-            distributionCentreID,
-            productID
-        );
-
+                distributionCentreID, request.getProductID());
         if (availableStock <= 0) {
-            System.out.println("No stock available.");
+            System.out.println("No stock available at the distribution centre.");
             return 0;
         }
 
-        // Allocate as much stock as possible
-        int allocatedQuantity = Math.min(
-            requiredQuantity,
-            availableStock
-        );
-
-        // Remove stock from distribution centre
-        boolean removed = inventoryManager.removeStock(
-            distributionCentreID,
-            productID,
-            allocatedQuantity
-        );
-
-        if (!removed) {
+        int quantityToTransfer = Math.min(request.getOutstandingQuantity(), availableStock);
+        if (!inventoryManager.removeStock(distributionCentreID,
+                request.getProductID(), quantityToTransfer)) {
             return 0;
         }
 
-        // Add stock to the store
-        boolean added = inventoryManager.addStock(
-            storeID,
-            productID,
-            allocatedQuantity
-        );
-
-        if (!added) {
-            // Restore distribution centre stock if transfer fails
-            inventoryManager.addStock(
-                distributionCentreID,
-                productID,
-                allocatedQuantity
-            );
-
+        if (!inventoryManager.addStock(request.getStoreID(),
+                request.getProductID(), quantityToTransfer)) {
+            // Roll back the warehouse deduction if the store update fails.
+            inventoryManager.addStock(distributionCentreID,
+                    request.getProductID(), quantityToTransfer);
             return 0;
         }
 
-        System.out.println(
-            "Successfully allocated " + allocatedQuantity +
-            " units of " + productID +
-            " to store " + storeID
-        );
-
-        return allocatedQuantity;
+        System.out.println("Successfully allocated " + quantityToTransfer
+                + " units of " + request.getProductID() + " to store "
+                + request.getStoreID() + ".");
+        return quantityToTransfer;
     }
 }

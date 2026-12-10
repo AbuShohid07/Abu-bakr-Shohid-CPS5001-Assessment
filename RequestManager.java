@@ -1,99 +1,84 @@
-
-import java.util.PriorityQueue;
-import java.util.Comparator;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.PriorityQueue;
 
 public class RequestManager {
+    private final PriorityQueue<ReplenishmentRequest> requests;
 
-    // Stores requests with the highest priority first
-    private PriorityQueue<ReplenishmentRequest> requests;
-
-    // Constructor
     public RequestManager() {
-
-        requests = new PriorityQueue<>(
-            Comparator.comparingDouble(
-                ReplenishmentRequest::calculatePriority
-            ).reversed()
-        );
+        requests = new PriorityQueue<>(Comparator
+                .comparingDouble(ReplenishmentRequest::calculatePriority)
+                .reversed());
     }
 
-    // Add a replenishment request
     public boolean addRequest(ReplenishmentRequest request) {
-
-        if (request == null) {
+        if (request == null || request.getOutstandingQuantity() <= 0) {
             return false;
         }
-
         requests.add(request);
         return true;
     }
 
-    // Generate a request if a store needs more stock
-    public boolean generateRequest(
-            String storeID,
-            String productID,
-            int targetStock,
-            double expectedDemand,
-            LocalDateTime deadline,
+    public boolean generateRequest(String storeID, String productID,
+            int targetStock, double expectedDemand, LocalDateTime deadline,
             InventoryManager inventoryManager) {
+        if (inventoryManager == null || storeID == null || productID == null
+                || targetStock <= 0 || !Double.isFinite(expectedDemand)
+                || expectedDemand < 0 || deadline == null
+                || !deadline.isAfter(LocalDateTime.now())) {
+            return false;
+        }
 
-        int currentStock = inventoryManager.checkStock(
-            storeID, productID
-        );
+        // Requests are intended for stores, not distribution centres.
+        if (!(inventoryManager.searchLocation(storeID) instanceof Store)
+                || inventoryManager.searchProduct(productID) == null) {
+            return false;
+        }
 
-        // Check that the location and product exist
+        int currentStock = inventoryManager.checkStock(storeID, productID);
         if (currentStock < 0 || targetStock <= currentStock) {
             return false;
         }
 
-        ReplenishmentRequest request =
-            new ReplenishmentRequest(
-                storeID,
-                productID,
-                targetStock,
-                currentStock,
-                expectedDemand,
-                deadline
-            );
-
-        requests.add(request);
-        return true;
+        try {
+            return addRequest(new ReplenishmentRequest(storeID, productID,
+                    targetStock, currentStock, expectedDemand, deadline));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 
-    // Retrieve and remove the highest-priority request
     public ReplenishmentRequest getNextRequest() {
+        refreshPriorities();
         return requests.poll();
     }
 
-    // View the highest-priority request without removing it
     public ReplenishmentRequest peekNextRequest() {
+        refreshPriorities();
         return requests.peek();
     }
 
-    // Check how many requests are waiting
-    public int getRequestCount() {
-        return requests.size();
+    // Deadline urgency changes as time passes, so rebuild the heap before
+    // selecting a request to ensure its ordering reflects current priorities.
+    private void refreshPriorities() {
+        PriorityQueue<ReplenishmentRequest> refreshed = new PriorityQueue<>(
+                Comparator.comparingDouble(ReplenishmentRequest::calculatePriority).reversed());
+        refreshed.addAll(requests);
+        requests.clear();
+        requests.addAll(refreshed);
     }
 
-    // Check whether there are pending requests
-    public boolean hasRequests() {
-        return !requests.isEmpty();
-    }
+    public int getRequestCount() { return requests.size(); }
+    public boolean hasRequests() { return !requests.isEmpty(); }
 
-    // Display requests in priority order
     public void displayRequests() {
-
-        PriorityQueue<ReplenishmentRequest> sortedRequests =
-            new PriorityQueue<>(requests);
-
-        if (sortedRequests.isEmpty()) {
+        PriorityQueue<ReplenishmentRequest> ordered = new PriorityQueue<>(requests);
+        if (ordered.isEmpty()) {
             System.out.println("No pending replenishment requests.");
             return;
         }
-
-        while (!sortedRequests.isEmpty()) {
-            System.out.println(sortedRequests.poll());
+        while (!ordered.isEmpty()) {
+            System.out.println(ordered.poll());
         }
     }
 }

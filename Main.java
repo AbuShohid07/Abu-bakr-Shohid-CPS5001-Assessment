@@ -83,6 +83,10 @@ public class Main {
                     System.out.println("Exiting application.");
                     break;
 
+                case "13":
+                    requestManager.displayRequests();
+                    break;
+
                 default:
                     System.out.println("Invalid choice.");
             }
@@ -112,6 +116,7 @@ public class Main {
         System.out.println("10. Search products");
         System.out.println("11. Sort products");
         System.out.println("12. Exit");
+        System.out.println("13. Display pending replenishment requests");
     }
 
     // Create initial demonstration data
@@ -227,6 +232,11 @@ public class Main {
         System.out.print("Deadline in hours: ");
         int hours = readQuantity();
 
+        if (targetStock <= 0 || expectedDemand < 0 || hours <= 0) {
+            System.out.println("Please enter a positive target stock and deadline, and non-negative demand.");
+            return;
+        }
+
         boolean created = requestManager.generateRequest(
             storeID,
             productID,
@@ -259,9 +269,21 @@ public class Main {
 
         int allocated = allocator.allocateStock(request);
 
-        System.out.println(
-            "Quantity allocated: " + allocated
-        );
+        // Update the request and retain any quantity that could not be supplied.
+        if (allocated > 0) {
+            request.updateCurrentStock(request.getCurrentStock() + allocated);
+        }
+
+        if (request.getOutstandingQuantity() > 0) {
+            requestManager.addRequest(request);
+            System.out.println("Outstanding quantity: "
+                    + request.getOutstandingQuantity()
+                    + " units. The request remains in the queue.");
+        } else {
+            System.out.println("Request fully fulfilled.");
+        }
+
+        System.out.println("Quantity allocated: " + allocated);
     }
 
     // Record a sale
@@ -324,7 +346,8 @@ public class Main {
     private static int readQuantity() {
 
         try {
-            return Integer.parseInt(scanner.nextLine());
+            int value = Integer.parseInt(scanner.nextLine());
+            return value > 0 ? value : -1;
         } catch (NumberFormatException e) {
             return -1;
         }
@@ -334,7 +357,8 @@ public class Main {
     private static double readDouble() {
 
         try {
-            return Double.parseDouble(scanner.nextLine());
+            double value = Double.parseDouble(scanner.nextLine());
+            return Double.isFinite(value) && value >= 0 ? value : -1;
         } catch (NumberFormatException e) {
             return -1;
         }
